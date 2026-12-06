@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <script>
+      try {
+        const s = localStorage.getItem('color-scheme');
+        if (s === 'light' || s === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = s;
+        }
+      } catch {}
+    </script>
+    <title>Adressage &amp; Masques CIDR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Barre supérieure : titre + stepper + bascule de thème -->
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-badge">IPv4</span>
+          <h1>Adressage &amp; Masques CIDR</h1>
+        </div>
+
+        <nav class="stepper" aria-label="Étapes de la présentation" id="stepper"></nav>
+
+        <button type="button" id="btn-theme-toggle" class="icon-btn theme-toggle" title="Changer de thème">
+          <span class="theme-opt theme-opt-to-dark">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <span class="visually-hidden">Activer le thème sombre</span>
+          </span>
+          <span class="theme-opt theme-opt-to-light">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <span class="visually-hidden">Activer le thème clair</span>
+          </span>
+        </button>
+      </header>
+
+      <!-- Légende -->
+      <aside class="legend-pill" aria-label="Code couleur des bits">
+        <span><i class="dot dot-net"></i> Réseau (fixe)</span>
+        <span><i class="dot dot-host"></i> Hôte (libre)</span>
+        <span><i class="dot dot-netaddr"></i> Adr. Réseau</span>
+        <span><i class="dot dot-usable"></i> 1ère / Dernière</span>
+        <span><i class="dot dot-bcast"></i> Diffusion</span>
+      </aside>
+
+      <!-- Établi binaire interactif -->
+      <main id="cidr-stage" class="cidr-stage" aria-label="Visualisation interactive des 32 bits IPv4 et des sous-réseaux"></main>
+
+      <!-- Panneau inférieur : mode Présentation (étapes 1 à 6) -->
+      <section id="lesson-panel" class="hud-panel lesson-panel" aria-live="polite">
+        <div class="lesson-main">
+          <div class="lesson-header">
+            <div>
+              <h2 id="lesson-title">1. Une adresse IPv4, c’est 32 bits</h2>
+              <p id="lesson-desc" class="lesson-desc"></p>
+            </div>
+            <div class="lesson-actions-inline">
+              <button type="button" id="btn-animate-calc" class="btn btn-secondary" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                <span>Animer les 4 calculs</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Cartes cliquables des adresses clés -->
+          <div id="lesson-cards" class="addr-cards" hidden></div>
+
+          <p id="lesson-tip" class="lesson-tip"></p>
+        </div>
+
+        <footer class="lesson-footer">
+          <button type="button" id="btn-prev" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Précédent</span>
+          </button>
+          <span id="step-indicator" class="step-indicator">Étape 1 / 7</span>
+          <button type="button" id="btn-next" class="btn btn-primary">
+            <span>Suivant</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </footer>
+      </section>
+
+      <!-- Panneau Simulateur libre (étape 7) -->
+      <section id="simulator-panel" class="hud-panel simulator-panel" hidden>
+        <div class="sim-top-bar">
+          <div>
+            <h2>7. Simulateur CIDR libre et décomposition</h2>
+            <p class="sim-subtitle">
+              Modifiez l’IP, le masque <code>/n</code> ou cliquez sur un cube de bits ci-dessus
+            </p>
+          </div>
+          <div class="sim-top-actions">
+            <button type="button" id="btn-sim-back" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon"><path d="m15 18-6-6 6-6"/></svg>
+              <span>Retour au cours</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sim-grid">
+          <!-- Colonne gauche : Formulaire + Presets + Résultats cliquables -->
+          <div class="sim-left">
+            <form id="sim-form" class="sim-form" novalidate>
+              <div class="field-row">
+                <div class="field">
+                  <label for="sim-ip">Adresse IPv4</label>
+                  <span id="sim-ip-hint" class="hint">4 nombres de 0 à 255 (ou coller IP/CIDR)</span>
+                  <input
+                    type="text"
+                    id="sim-ip"
+                    name="ip"
+                    required
+                    autocomplete="off"
+                    spellcheck="false"
+                    value="192.168.1.140"
+                    pattern="^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$"
+                    aria-describedby="sim-ip-hint"
+                    data-error="sim-ip-error"
+                  />
+                  <div id="sim-ip-error" class="error-msg">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Erreur" class="icon"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                    <span>Entrez une adresse IPv4 valide (ex. 192.168.1.140)</span>
+                  </div>
+                </div>
+
+                <div class="field field-cidr">
+                  <label for="sim-cidr-num">Masque CIDR (/n)</label>
+                  <span id="sim-cidr-hint" class="hint">De /0 à /32</span>
+                  <div class="cidr-inputs">
+                    <span class="slash-prefix">/</span>
+                    <input
+                      type="number"
+                      id="sim-cidr-num"
+                      name="cidr"
+                      min="0"
+                      max="32"
+                      step="1"
+                      required
+                      value="26"
+                      aria-describedby="sim-cidr-hint"
+                      data-error="sim-cidr-error"
+                    />
+                  </div>
+                  <div id="sim-cidr-error" class="error-msg">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Erreur" class="icon"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                    <span>Choisissez un préfixe entre 0 et 32</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="slider-row">
+                <input
+                  type="range"
+                  id="sim-cidr-range"
+                  min="0"
+                  max="32"
+                  step="1"
+                  value="26"
+                  aria-label="Curseur du préfixe CIDR"
+                />
+                <div class="preset-chips" aria-label="Exemples rapides">
+                  <button type="button" class="chip" data-ip="192.168.1.42" data-cidr="24">/24</button>
+                  <button type="button" class="chip" data-ip="192.168.1.150" data-cidr="25">/25</button>
+                  <button type="button" class="chip" data-ip="192.168.1.140" data-cidr="26">/26</button>
+                  <button type="button" class="chip" data-ip="192.168.1.77" data-cidr="28">/28</button>
+                  <button type="button" class="chip" data-ip="172.16.45.200" data-cidr="22">/22</button>
+                  <button type="button" class="chip" data-ip="10.0.0.5" data-cidr="30">/30</button>
+                  <button type="button" class="chip" data-ip="10.10.0.1" data-cidr="16">/16</button>
+                </div>
+              </div>
+            </form>
+
+            <!-- Cartes des adresses calculées -->
+            <div id="sim-cards" class="addr-cards"></div>
+
+            <div id="sim-meta" class="sim-meta"></div>
+          </div>
+
+          <!-- Colonne droite : Décomposition étape par étape -->
+          <div class="sim-right">
+            <div class="decomp-header">
+              <h3>Décomposition du calcul</h3>
+              <button type="button" id="btn-sim-play" class="btn btn-secondary btn-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                <span>Jouer la décomposition</span>
+              </button>
+            </div>
+
+            <div class="decomp-tabs" role="tablist" aria-label="Étapes de décomposition">
+              <button type="button" role="tab" class="decomp-tab is-active" data-step="binary">1. Binaire</button>
+              <button type="button" role="tab" class="decomp-tab" data-step="network">2. Réseau</button>
+              <button type="button" role="tab" class="decomp-tab" data-step="broadcast">3. Diffusion</button>
+              <button type="button" role="tab" class="decomp-tab" data-step="hosts">4. Hôtes</button>
+              <button type="button" role="tab" class="decomp-tab" data-step="capacity">5. Capacité</button>
+            </div>
+
+            <div id="decomp-body" class="decomp-body"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
